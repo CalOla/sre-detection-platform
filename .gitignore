@@ -39,3 +39,6 @@ terraform/environments/*/.terraform.lock.hcl
 .idea/
 .vscode/
 *.swp
+
+# Claude Code local config
+.claude/
