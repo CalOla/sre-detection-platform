@@ -1,0 +1,312 @@
+{
+  "title": "BOTSv2 Overview",
+  "uid": "botsv2-overview",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "tags": ["botsv2", "security", "overview"],
+  "description": "Security event KPIs, event volume timeline, and top attacker IPs across all data sources.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Security Events (24h)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1000 },
+              { "color": "red", "value": 10000 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Failed Logons (4625)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Suricata Alerts",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 10 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "sourcetype:suricata",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Mining Pool DNS Queries",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "query:*minexmr* OR query:*xmrpool* OR query:*supportxmr* OR query:*nanopool* OR query:*nicehash*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "PowerShell Encoded Commands",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "CommandLine:*EncodedCommand*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Security Event Volume Over Time",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 1, "fillOpacity": 10 },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "Windows Events",
+          "query": "sourcetype:WinEventLog*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        },
+        {
+          "refId": "B",
+          "alias": "Sysmon Events",
+          "query": "sourcetype:XmlWinEventLog*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        },
+        {
+          "refId": "C",
+          "alias": "Suricata Alerts",
+          "query": "sourcetype:suricata",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top Source IPs (All Events)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "options": {
+        "showHeader": true,
+        "footer": { "show": false }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "_exists_:src_ip OR _exists_:IpAddress",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "src_ip", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Events by Sourcetype",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "options": {
+        "displayLabels": ["name", "percent"],
+        "legend": { "calcs": ["sum"], "displayMode": "table", "placement": "right", "showLegend": true }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "sourcetype", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    { "title": "Brute Force Investigation", "url": "/d/botsv2-bruteforce", "type": "link" },
+    { "title": "Cryptomining Hunting", "url": "/d/botsv2-cryptomining", "type": "link" },
+    { "title": "Malware & Lateral Movement", "url": "/d/botsv2-malware", "type": "link" }
+  ],
+  "style": "dark",
+  "timezone": "UTC"
+}

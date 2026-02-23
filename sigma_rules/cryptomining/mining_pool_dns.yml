@@ -1,0 +1,43 @@
+title: Cryptomining - Known Mining Pool DNS Query
+id: d0c8f5b4-6g7e-4fab-2345-def012345678
+status: stable
+description: |
+  Detects DNS queries to known cryptocurrency mining pool domains.
+  These domains are used by XMRig, cgminer, and similar tools.
+  Presence in an enterprise network is almost always malicious.
+  No legitimate business application queries these domains.
+references:
+  - https://attack.mitre.org/techniques/T1496/
+  - https://github.com/nicehash/NiceHashQuickMiner
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.impact
+  - attack.t1496
+  - cryptomining
+logsource:
+  category: dns
+  sourcetype: "stream:dns"
+detection:
+  selection:
+    sourcetype: "stream:dns"
+    query|contains:
+      - "pool.minexmr.com"
+      - "xmr.pool.minergate.com"
+      - "monero.crypto-pool.fr"
+      - "xmrpool.eu"
+      - "monerohash.com"
+      - "supportxmr.com"
+      - "nanopool.org"
+      - "f2pool.com"
+      - "nicehash.com"
+      - "pool.hashvault.pro"
+      - "rx.unmineable.com"
+      - "xmr.2miners.com"
+  condition: selection
+  timeframe: 24h
+  threshold: 1
+opensearch_index: botsv2-stream-dns-2017.08
+falsepositives:
+  - Security researchers explicitly testing mining detection (should be excluded by IP)
+level: critical

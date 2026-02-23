@@ -1,0 +1,184 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Unit Tests — fast, no external dependencies
+  # ---------------------------------------------------------------------------
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run unit tests with coverage
+        run: |
+          pytest tests/unit/ -v --tb=short \
+            --cov=src \
+            --cov-report=xml \
+            --cov-report=term-missing
+
+      - name: Upload coverage report
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          fail_ci_if_error: false
+
+  # ---------------------------------------------------------------------------
+  # Integration Tests — requires LocalStack for OpenSearch + S3
+  # ---------------------------------------------------------------------------
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      localstack:
+        image: localstack/localstack:3.4
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: s3,secretsmanager
+          DEFAULT_REGION: us-east-1
+        options: >-
+          --health-cmd "curl -sf http://localhost:4566/_localstack/health"
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 10
+
+      opensearch:
+        image: opensearchproject/opensearch:2.13.0
+        ports:
+          - 9200:9200
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200/_cluster/health"
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run integration tests
+        run: pytest tests/integration/ -v --tb=short
+        env:
+          OPENSEARCH_ENDPOINT: http://localhost:9200
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_ACCESS_KEY_ID: test
+          AWS_SECRET_ACCESS_KEY: test
+          AWS_ENDPOINT_URL: http://localhost:4566
+
+  # ---------------------------------------------------------------------------
+  # Sigma Rule Validation
+  # ---------------------------------------------------------------------------
+  sigma-lint:
+    name: Sigma Rule Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Validate all Sigma rules
+        run: |
+          python -c "
+          import sys, yaml
+          from pathlib import Path
+          errors = []
+          for f in Path('sigma_rules').rglob('*.yml'):
+              try:
+                  data = yaml.safe_load(f.read_text())
+                  for field in ('title', 'status', 'detection'):
+                      if field not in data:
+                          errors.append(f'{f}: missing \"{field}\"')
+              except Exception as e:
+                  errors.append(f'{f}: {e}')
+          if errors:
+              print('Sigma validation errors:')
+              for e in errors: print(' ', e)
+              sys.exit(1)
+          print(f'Validated {len(list(Path(\"sigma_rules\").rglob(\"*.yml\")))} Sigma rules OK')
+          "
+
+      - name: Compile all Sigma rules (no errors allowed)
+        run: python execution/compile_sigma.py --rules-dir sigma_rules/ --output-dir .tmp/compiled/
+
+  # ---------------------------------------------------------------------------
+  # Terraform Format + Validate
+  # ---------------------------------------------------------------------------
+  terraform-validate:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.5"
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive terraform/
+
+      - name: Validate dev environment
+        run: |
+          cd terraform/environments/dev
+          terraform init -backend=false
+          terraform validate
+
+  # ---------------------------------------------------------------------------
+  # Security Scanning
+  # ---------------------------------------------------------------------------
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: pip-audit (dependency vulnerability check)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --strict
+
+      - name: Checkov IaC security scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform/
+          framework: terraform
+          soft_fail: false
+          quiet: true

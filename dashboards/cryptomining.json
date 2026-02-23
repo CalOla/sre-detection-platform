@@ -1,0 +1,272 @@
+{
+  "title": "Cryptomining Hunting",
+  "uid": "botsv2-cryptomining",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "tags": ["botsv2", "security", "cryptomining"],
+  "description": "Mining pool DNS queries, mining port connections (Sysmon EID 3), infected host identification, and Suricata coin miner alerts.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Mining Pool DNS Queries",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "query:*minexmr* OR query:*xmrpool* OR query:*supportxmr* OR query:*nanopool* OR query:*nicehash* OR query:*f2pool*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Mining Port Connections",
+      "description": "Sysmon EID 3 to ports 3333, 4444, 5555, 7777, 8888, 14444",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventID:3 AND (DestinationPort:3333 OR DestinationPort:4444 OR DestinationPort:5555 OR DestinationPort:7777 OR DestinationPort:8888 OR DestinationPort:14444)",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Suricata Coin Miner Alerts",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "sourcetype:suricata AND (alert.signature:*Mining* OR alert.signature:*CoinMiner* OR alert.signature:*Bitcoin*)",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Infected Hosts (Unique)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventID:3 AND (DestinationPort:3333 OR DestinationPort:4444 OR DestinationPort:5555)",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "cardinality", "field": "host" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Mining Activity Timeline",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 15 },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "Mining Pool DNS",
+          "query": "query:*minexmr* OR query:*xmrpool* OR query:*supportxmr* OR query:*nanopool* OR query:*nicehash*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        },
+        {
+          "refId": "B",
+          "alias": "Mining Port Connections",
+          "query": "EventID:3 AND (DestinationPort:3333 OR DestinationPort:4444 OR DestinationPort:5555 OR DestinationPort:7777 OR DestinationPort:8888)",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        },
+        {
+          "refId": "C",
+          "alias": "Suricata Mining Alerts",
+          "query": "sourcetype:suricata AND alert.signature:*Mining*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Mining Pool Domains Queried",
+      "description": "DNS queries to known mining pool domains. Each row is a unique pool contacted.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Count", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "query:*minexmr* OR query:*xmrpool* OR query:*supportxmr* OR query:*nanopool* OR query:*nicehash* OR query:*f2pool*",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "query", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Miner Processes (Sysmon EID 1)",
+      "description": "Miner binaries detected via process creation. Note the Image path for eradication.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Count", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventID:1 AND (Image:*xmrig* OR Image:*miner* OR Image:*cpuminer* OR Image:*ethminer*)",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "Image", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    { "title": "← Overview", "url": "/d/botsv2-overview", "type": "link" },
+    { "title": "Runbook", "url": "https://github.com/example/sre-detection-platform/blob/main/directives/incidents/cryptomining-response.md", "type": "link" }
+  ],
+  "style": "dark",
+  "timezone": "UTC"
+}

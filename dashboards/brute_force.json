@@ -1,0 +1,297 @@
+{
+  "title": "Brute Force Investigation",
+  "uid": "botsv2-bruteforce",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "tags": ["botsv2", "security", "brute-force"],
+  "description": "Failed logon burst analysis, attacker IPs, targeted accounts, and post-failure success correlation.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Failed Logons (4625) — Window",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Successful Logons (4624) — Post Failure Risk",
+      "description": "Any 4624 after a 4625 burst is a COMPROMISE INDICATOR. Investigate immediately.",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4624",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Unique Attacker IPs",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 3 },
+              { "color": "red", "value": 10 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "cardinality", "field": "IpAddress" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Unique Targeted Accounts",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 5 },
+              { "color": "red", "value": 20 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "cardinality", "field": "Account_Name" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Failed Logon Rate (4625 per 5 min)",
+      "description": "Alert threshold: >= 10 failures/5min from a single IP.",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "options": {
+        "legend": { "calcs": ["max", "sum"], "displayMode": "table", "placement": "right", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 10 },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "alias": "Failed Logons",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        },
+        {
+          "refId": "B",
+          "alias": "Successful Logons",
+          "query": "EventCode:4624",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "date_histogram", "settings": { "interval": "5m", "min_doc_count": "0", "trimEdges": "0" }, "field": "@timestamp" }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Top Attacker IPs — Failed Logon Count",
+      "description": "Any IP with >= 10 failures should be blocked at WAF. See runbook: directives/incidents/brute-force-response.md",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Count", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Count" },
+            "properties": [{ "id": "custom.displayMode", "value": "color-background" }, { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }, { "color": "red", "value": 50 }] } }]
+          }
+        ]
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "IpAddress", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top Targeted Accounts",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Count", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "count" }],
+          "bucketAggs": [{ "id": "2", "type": "terms", "field": "Account_Name", "settings": { "order": "desc", "orderBy": "1", "size": "20" } }],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "logs",
+      "title": "Raw Failed Logon Events",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": false
+      },
+      "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "EventCode:4625",
+          "timeField": "@timestamp",
+          "metrics": [{ "id": "1", "type": "logs" }],
+          "bucketAggs": [],
+          "datasource": { "type": "grafana-opensearch-datasource", "uid": "BOTSv2-OpenSearch" }
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    { "title": "← Overview", "url": "/d/botsv2-overview", "type": "link" },
+    { "title": "Runbook", "url": "https://github.com/example/sre-detection-platform/blob/main/directives/incidents/brute-force-response.md", "type": "link" }
+  ],
+  "style": "dark",
+  "timezone": "UTC"
+}

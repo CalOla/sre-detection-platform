@@ -1,0 +1,36 @@
+title: Cryptomining - Sustained High CPU Utilization
+id: f2e0h7d6-8i9g-4fab-4567-f01234567890
+status: experimental
+description: |
+  Detects sustained high CPU utilization that may indicate cryptomining.
+  Requires perfmon or osquery data to be indexed. Threshold of 90% for
+  10+ minutes eliminates build servers and encoding jobs (typically burst).
+  Use in conjunction with mining pool DNS/port detections for high confidence.
+references:
+  - https://attack.mitre.org/techniques/T1496/
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.impact
+  - attack.t1496
+  - cryptomining
+logsource:
+  product: windows
+  category: performance
+  sourcetype: "Perfmon:CPU"
+detection:
+  selection:
+    sourcetype: "Perfmon:CPU"
+    counter_name: "% Processor Time"
+    Value|gte: 90
+  condition: selection
+  timeframe: 10m
+  groupby:
+    - host
+  threshold: 10
+opensearch_index: botsv2-wineventlog-2017.08
+falsepositives:
+  - Build servers running compilation jobs
+  - Video encoding workloads
+  - Known batch processing windows (exclude by host or time window)
+level: medium

@@ -1,0 +1,33 @@
+title: Web Application Brute Force - HTTP 401 Burst
+id: b8a6d3f2-4e5c-4fab-0123-bcdef0123456
+status: stable
+description: |
+  Detects brute force against web applications by identifying a high rate
+  of HTTP 401 Unauthorized responses to a single source IP within 2 minutes.
+  20 failures in 2 minutes indicates automated credential stuffing or brute force.
+references:
+  - https://attack.mitre.org/techniques/T1110/003/
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - attack.t1110.003
+logsource:
+  category: webserver
+  sourcetype: "stream:http"
+detection:
+  selection:
+    sourcetype: "stream:http"
+    status: 401
+  condition: selection
+  timeframe: 2m
+  groupby:
+    - src_ip
+    - uri_stem
+  threshold: 20
+opensearch_index: botsv2-stream-http-2017.08
+falsepositives:
+  - Expired API tokens causing automated retries
+  - Legitimate penetration testing (should have IP exclusion)
+level: medium

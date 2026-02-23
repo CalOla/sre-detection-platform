@@ -1,0 +1,93 @@
+name: Deploy Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  PROJECT: botsv2
+  ENVIRONMENT: prod
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    environment: production   # Requires manual approval via GitHub environment protection rules
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.PROD_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Grafana image
+        run: |
+          IMAGE_URI="${{ steps.ecr-login.outputs.registry }}/${{ env.PROJECT }}-${{ env.ENVIRONMENT }}/grafana:${{ github.sha }}"
+          docker build -f Dockerfile.grafana -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.5"
+
+      - name: Terraform init
+        working-directory: terraform/environments/prod
+        run: terraform init -backend-config="bucket=${{ secrets.PROD_TF_STATE_BUCKET }}" -backend-config="dynamodb_table=${{ secrets.PROD_TF_LOCK_TABLE }}"
+
+      - name: Terraform plan
+        working-directory: terraform/environments/prod
+        run: |
+          terraform plan -out=tfplan \
+            -var="grafana_image_tag=${{ github.sha }}" \
+            -var="github_org=${{ github.repository_owner }}" \
+            -var="grafana_domain=${{ secrets.PROD_GRAFANA_DOMAIN }}" \
+            -var="acm_certificate_arn=${{ secrets.PROD_ACM_CERT_ARN }}" \
+            -var="grafana_admin_password=${{ secrets.PROD_GRAFANA_ADMIN_PASSWORD }}" \
+            -var="alert_emails=[\"${{ secrets.PROD_ALERT_EMAIL }}\"]"
+
+      - name: Terraform apply
+        working-directory: terraform/environments/prod
+        run: terraform apply -auto-approve tfplan
+
+      - name: Force ECS redeployment
+        run: |
+          aws ecs update-service \
+            --cluster "${{ env.PROJECT }}-${{ env.ENVIRONMENT }}" \
+            --service "${{ env.PROJECT }}-${{ env.ENVIRONMENT }}-grafana" \
+            --force-new-deployment
+
+      - name: Wait for ECS service stability
+        run: |
+          aws ecs wait services-stable \
+            --cluster "${{ env.PROJECT }}-${{ env.ENVIRONMENT }}" \
+            --services "${{ env.PROJECT }}-${{ env.ENVIRONMENT }}-grafana"
+
+      - name: Post-deploy health check
+        run: |
+          pip install requests
+          python execution/health_check.py --env prod
+        env:
+          OPENSEARCH_ENDPOINT: ${{ secrets.PROD_OPENSEARCH_ENDPOINT }}
+          GRAFANA_URL: ${{ secrets.PROD_GRAFANA_URL }}
+          GRAFANA_USER: admin
+          GRAFANA_PASSWORD: ${{ secrets.PROD_GRAFANA_ADMIN_PASSWORD }}
+
+      - name: Run E2E smoke tests
+        run: |
+          pip install pytest requests
+          pytest tests/e2e/ -v -k smoke --tb=short
+        env:
+          GRAFANA_URL: ${{ secrets.PROD_GRAFANA_URL }}
+          OPENSEARCH_ENDPOINT: ${{ secrets.PROD_OPENSEARCH_ENDPOINT }}

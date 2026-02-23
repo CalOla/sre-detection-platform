@@ -1,0 +1,33 @@
+title: SSH Brute Force - Multiple Failed Authentication Attempts
+id: c9b7e4a3-5f6d-4fab-1234-cdef01234567
+status: stable
+description: |
+  Detects SSH brute force by identifying multiple failed authentication
+  events from a single source IP within 5 minutes. Covers both
+  stream:ssh and syslog-parsed auth failure messages.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - attack.t1110.001
+logsource:
+  category: network
+  sourcetype: "stream:ssh"
+detection:
+  selection:
+    sourcetype: "stream:ssh"
+    auth_success: "false"
+  condition: selection
+  timeframe: 5m
+  groupby:
+    - src_ip
+    - dest_ip
+  threshold: 15
+opensearch_index: botsv2-stream-http-2017.08
+falsepositives:
+  - Users with expired or changed SSH keys
+  - Legitimate automated provisioning with misconfigured auth
+level: medium

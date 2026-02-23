@@ -1,0 +1,41 @@
+# Secrets & credentials
+.env
+credentials.json
+token.json
+
+# Intermediate/temp files (always regenerated)
+.tmp/
+.tmp/compiled_rules/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+htmlcov/
+.coverage
+coverage.xml
+
+# Pytest
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+terraform/environments/*/terraform.tfvars
+terraform/environments/*/.terraform/
+terraform/environments/*/.terraform.lock.hcl
+
+# IDE
+.idea/
+.vscode/
+*.swp

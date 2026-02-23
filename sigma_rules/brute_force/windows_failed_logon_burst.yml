@@ -1,0 +1,42 @@
+title: Windows Brute Force - Multiple Failed Logon Attempts
+id: a7f5e2c1-3d4b-4e8f-9012-abcdef012345
+status: stable
+description: |
+  Detects a high volume of failed Windows logon events (EventCode 4625)
+  from a single source IP within a 5-minute window. Threshold of 10
+  failures chosen based on BOTSv2 baseline: normal hosts average < 3
+  failed logons per hour.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://docs.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - attack.t1110.001
+logsource:
+  product: windows
+  service: security
+  sourcetype: "WinEventLog:Security"
+detection:
+  selection:
+    EventCode: 4625
+    LogonType:
+      - 3
+      - 10
+  filter_local:
+    IpAddress|startswith:
+      - "127."
+      - "::1"
+  condition: selection and not filter_local
+  timeframe: 5m
+  groupby:
+    - IpAddress
+    - Account_Name
+  threshold: 10
+opensearch_index: botsv2-wineventlog-2017.08
+falsepositives:
+  - Legitimate automation scripts with misconfigured credentials
+  - Password expiry events causing application retry loops
+level: high

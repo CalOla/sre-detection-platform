@@ -1,0 +1,11 @@
+# Custom Grafana image with OpenSearch data source pre-installed.
+# Pinned to an exact version — never :latest in deployment.
+FROM grafana/grafana:10.4.3
+
+# Install OpenSearch data source plugin (compatible with OpenSearch 2.x)
+RUN grafana-cli --pluginsDir /var/lib/grafana/plugins plugins install grafana-opensearch-datasource
+
+# Run as the official Grafana UID
+USER 472
+
+EXPOSE 3000

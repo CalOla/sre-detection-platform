@@ -1,0 +1,44 @@
+title: Cryptomining - Stratum Protocol Port Connection
+id: e1d9g6c5-7h8f-4fab-3456-ef0123456789
+status: stable
+description: |
+  Detects outbound TCP connections to ports commonly used by the Stratum
+  mining protocol (3333, 4444, 5555, 7777, 8888, 14444) from an internal
+  host to an external IP. When combined with mining pool DNS detections,
+  confidence of cryptomining activity is very high.
+references:
+  - https://attack.mitre.org/techniques/T1496/
+  - https://en.bitcoin.it/wiki/Stratum_mining_protocol
+author: SRE Detection Platform
+date: 2026-02-21
+tags:
+  - attack.impact
+  - attack.t1496
+  - cryptomining
+logsource:
+  product: windows
+  category: network_connection
+  sourcetype: "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+detection:
+  selection:
+    EventID: 3
+    Initiated: "true"
+    DestinationPort:
+      - 3333
+      - 4444
+      - 5555
+      - 7777
+      - 8888
+      - 14444
+  filter_rfc1918:
+    DestinationIp|startswith:
+      - "10."
+      - "172.16."
+      - "192.168."
+  condition: selection and not filter_rfc1918
+  timeframe: 1h
+  threshold: 1
+opensearch_index: botsv2-sysmon-2017.08
+falsepositives:
+  - Some legitimate software uses these ports (unlikely but possible in non-standard environments)
+level: high
